@@ -76,7 +76,7 @@ For each task (whether parallel or sequential):
    - **Non-logic task** (scenes, docs, assets): follow each step exactly as written in the plan.
 3. After completing any GDScript task: run the full test suite to confirm no regressions:
    ```bash
-   godot_console --headless -s addons/gut/gut_cmdln.gd
+   ./tools/godot.ps1 --headless -s addons/gut/gut_cmdln.gd
    ```
    If any test fails, stop and fix before continuing.
 

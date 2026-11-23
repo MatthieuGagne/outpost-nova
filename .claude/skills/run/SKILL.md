@@ -3,55 +3,65 @@ name: run
 description: Launch the current build of the Outpost Nova game in the Godot editor
 ---
 
-> **Never invoke `godot` / `godot_console` from PATH.** Those are WinGet shims in
-> `%LOCALAPPDATA%\Microsoft\WinGet\Links`; Godot looks for its bundled `GodotSharp\`
-> next to the executable it was launched as, doesn't find it through the shim, and
-> crashes with `.NET: Assemblies not found (gd_mono.cpp:650)` / signal 11. Always go
-> through `tools/godot.ps1`, which resolves the real executable inside the WinGet
-> package directory (override with `$env:GODOT_BIN`). Add `-Console` to attach
-> stdout/stderr.
+# Run — Outpost Nova
 
-Determine whether you are running inside a git worktree or the main repo:
+Read `.claude/skills/godot-dev/SKILL.md` first: it owns binary resolution, stale-instance cleanup, worktree
+detection, cache invalidation, launch verification, and the test gates. This file supplies the
+project parameters and the worktree sync steps.
 
-```sh
-git rev-parse --git-dir
-git rev-parse --git-common-dir
-```
+## Project parameters
 
-If the two outputs differ, you are in a linked worktree; if they match, you are in the main repo. (Orca-managed worktrees live under `~\orca\workspaces\`.)
+| | |
+|---|---|
+| Resolver | `tools/godot.ps1` (override with `$env:GODOT_BIN`; add `-Console` to attach stdout/stderr) |
+| Project root | `C:\Code\outpost-nova` |
+| C# project | `dotnet build "Outpost Nova.csproj"` |
+| Yarn project | `.godot/imported/outpost-nova.yarnproject-*.tres` |
+| Test dir | `res://tests/` |
 
-**If inside a worktree**:
+## In a worktree
 
-1. Kill any running Godot instance
+1. Kill any running Godot instance.
 2. Rebuild C# assemblies from the worktree directory:
+
    ```sh
    dotnet build "Outpost Nova.csproj"
    ```
-3. Sync all `.import` sidecar files and the `.godot/imported/` cache from the main repo:
-   ```sh
+
+3. Sync `.import` sidecars and the imported cache from the main repo:
+
+   ```powershell
    Copy-Item "C:\Code\outpost-nova\data\dialogue\*.import" -Destination ".\data\dialogue\" -Force
    Copy-Item -Recurse "C:\Code\outpost-nova\.godot\imported\*" -Destination ".\.godot\imported\" -Force
    ```
-4. Delete ONLY the compiled YarnProject `.tres` — keep `outpost-nova.yarnproject.import` intact. The `.import` file contains `importer="yarnproject"` which tells Godot to invoke the C# YarnSpinner importer. Deleting the `.import` (or both files) causes headless import to use a generic loader that omits `CompiledYarnProgramBase64`, breaking all dialogue. Deleting just the `.tres` forces a fresh recompile from the worktree's current `.yarn` source files:
+
+4. Delete **only** the compiled YarnProject `.tres`, then reimport — this works whether or not
+   `.yarn` files changed in the worktree:
+
    ```sh
-   rm -f .godot/imported/outpost-nova.yarnproject-84d4224ec9fa642355d762aa911363c0.tres
+   rm -f .godot/imported/outpost-nova.yarnproject-*.tres
    C:\Code\outpost-nova\tools\godot.ps1 -Console --headless --editor --quit --path <worktree_path>
    ```
-   This works whether or not `.yarn` files were modified in the worktree.
-5. Launch the game from the worktree:
-   ```sh
+
+5. Launch from the worktree:
+
+   ```powershell
    Start-Process pwsh -ArgumentList "-NoProfile","-File","C:\Code\outpost-nova\tools\godot.ps1","--path","<worktree_path>"
    ```
 
-**If in the main repo**:
+## In the main repo
 
-1. Run a headless import to ensure the class cache is up to date (required after any `git pull` that adds new `class_name` scripts — skipping this causes parse errors at runtime):
+1. Headless import so the class cache is current — required after any `git pull` that adds new
+   `class_name` scripts, since skipping it causes parse errors at runtime:
+
    ```sh
    ./tools/godot.ps1 -Console --headless --editor --quit --path C:\Code\outpost-nova
    ```
-2. Launch the game:
-   ```sh
+
+2. Launch:
+
+   ```powershell
    Start-Process pwsh -ArgumentList "-NoProfile","-File","C:\Code\outpost-nova\tools\godot.ps1","--path","C:\Code\outpost-nova"
    ```
 
-Report to the user that the game is launching.
+Then verify the process exists per `.claude/skills/godot-dev/SKILL.md` and report that the game is launching.

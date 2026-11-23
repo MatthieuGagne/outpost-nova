@@ -5,3 +5,6 @@
 *:Zone.Identifier
 exports/
 export_presets.cfg
+
+# Shared Godot skill tier (junction to C:\Code\dotfiles\skills\godot)
+.claude/skills/godot-dev/

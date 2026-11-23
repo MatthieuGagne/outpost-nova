@@ -24,7 +24,7 @@ If merge conflicts occur: resolve them, commit the merge, then continue.
 ### Step 2: Run GUT Tests
 
 ```bash
-godot_console --headless -s addons/gut/gut_cmdln.gd
+./tools/godot.ps1 --headless -s addons/gut/gut_cmdln.gd
 ```
 
 If tests fail: stop, show failures. Do not proceed until they pass.
@@ -34,7 +34,7 @@ If tests fail: stop, show failures. Do not proceed until they pass.
 Launch the game in the background (always run this step, even when called from executing-plans):
 
 ```bash
-Start-Process godot_console
+Start-Process pwsh -ArgumentList "-NoProfile","-File","C:\Code\outpost-nova\tools\godot.ps1","--path","C:\Code\outpost-nova"
 ```
 
 Tell the user what to look for. Then ask:
