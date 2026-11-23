@@ -22,18 +22,22 @@ Before reading the plan or touching any file, check whether you are already insi
 > **Note:** The `writing-plans` skill creates the worktree before saving the plan file. If this plan was written in a separate session using `writing-plans`, you may already be inside the correct worktree. The check below handles both cases — skip to Step 2 if already inside.
 
 ```bash
-pwd
-git worktree list
+git rev-parse --git-dir
+git rev-parse --git-common-dir
 ```
 
-If `pwd` output is already under `~\orca\workspaces\`, you are in a worktree — skip to Step 2.
+If those two outputs differ, you are in a linked worktree — skip to Step 2.
 
-Otherwise, determine the feature branch name from the plan (use `feat/issue-<N>-<short-description>` convention, where `<N>` is the GitHub issue number). Then create the worktree through Orca: invoke the `orca-cli` skill (exact commands come from `ORCA skills get orca-cli` — never guess flags):
+Otherwise, determine the feature branch name from the plan (use `feat/issue-<N>-<short-description>` convention, where `<N>` is the GitHub issue number). Then create the worktree from the repo root:
 
-- Worktree path: `~\orca\workspaces\<repo>\<name>` (Orca-managed)
+```bash
+git worktree add .worktrees/<branch> -b <branch>
+```
+
+- Worktree path: `.worktrees/<branch>` (in-repo, gitignored)
 - Branch: `feat/issue-<N>-<short-description>`
 
-Never use `git worktree add`, the `EnterWorktree` tool, or `.worktrees/`/`.claude/worktrees/` directories. Orca creates a fresh branch off master — no separate sync step is needed.
+`git worktree add` creates a fresh branch off the current HEAD — no separate sync step is needed.
 
 ### Step 2: Load and Review Plan
 
@@ -145,7 +149,7 @@ Do not push or open the PR until you have received an explicit answer to this qu
 **Don't force through blockers** — stop and ask.
 
 ## Remember
-- Enter worktree FIRST before any other action — writing-plans may have already created it; create one through Orca (`orca-cli` skill) only if not already inside one — never `git worktree add` or `EnterWorktree`
+- Enter worktree FIRST before any other action — writing-plans may have already created it; otherwise create one from the repo root with `git worktree add .worktrees/<branch> -b <branch>`
 - Review plan critically before starting
 - Follow plan steps exactly
 - Don't skip verifications

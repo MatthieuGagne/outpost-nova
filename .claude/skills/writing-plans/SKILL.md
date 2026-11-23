@@ -23,12 +23,18 @@ Resolve any conflicts before proceeding.
 
 **Second: run grill-me (if installed).** Invoke the `grill-me` skill before writing when it is present in the skills list — it surfaces requirements, acceptance criteria, scope, and constraints. When `grill-me` is absent (or the issue/PRD is already self-sufficient), derive requirements directly from the issue/PRD and proceed.
 
-**Third: create a git worktree through Orca.** After grill-me and before writing the plan file, create a worktree on a feature branch:
+**Third: create a git worktree.** After grill-me and before writing the plan file, create a worktree on a feature branch:
 
 - **With issue number:** branch = `feat/issue-<N>-<short-description>` — use the GitHub issue number from the arguments; derive the short description from the issue title or grill-me output.
 - **Without issue number:** branch = `feat/<short-description>` — derive the slug from grill-me output.
 
-Create the worktree through Orca: invoke the `orca-cli` skill (exact commands come from `ORCA skills get orca-cli` — never guess flags), using the branch name as the worktree name. Orca worktrees live under `~\orca\workspaces\<repo>\<name>`. Never use `git worktree add`, the `EnterWorktree` tool, or `.worktrees/`/`.claude/worktrees/` directories. All subsequent work — including saving the plan file — happens inside the worktree.
+Create the worktree from the repo root:
+
+```bash
+git worktree add .worktrees/<branch> -b <branch>
+```
+
+Worktrees live in-repo at `.worktrees/<branch>` (gitignored). All subsequent work — including saving the plan file — happens inside the worktree.
 
 **Save plans to:** `docs/plans/YYYY-MM-DD-<feature-name>.md` (inside the worktree)
 
@@ -296,4 +302,4 @@ Only after explicit affirmative, offer execution choice:
 - Guide them to open new session
 - **REQUIRED SUB-SKILL:** New session uses superpowers:executing-plans
 
-**Both execution paths work inside a git worktree.** The worktree is created by `writing-plans` (through Orca via the `orca-cli` skill, after grill-me) so the plan file lives on the feature branch from day one. Cleanup is handled by `finishing-a-development-branch` after the PR is merged.
+**Both execution paths work inside a git worktree.** The worktree is created by `writing-plans` with `git worktree add` (after grill-me) so the plan file lives on the feature branch from day one. Cleanup is handled by `finishing-a-development-branch` after the PR is merged.

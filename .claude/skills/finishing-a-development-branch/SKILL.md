@@ -97,13 +97,13 @@ EOF
 After PR is created, report:
 
 > "PR created: <URL>
-> When the PR is merged, let me know and I'll clean up the worktree (Orca worktrees live under `~\orca\workspaces\<repo>\<name>`)."
+> When the PR is merged, let me know and I'll clean up the worktree (in-repo worktrees live at `.worktrees/<branch>`)."
 
 **Do NOT run Step 7 yet.** Cleanup only happens after the user confirms the merge.
 
 #### Option 2: Keep As-Is
 
-Report: "Keeping branch `<name>`. Worktree preserved (Orca worktrees live under `~\orca\workspaces\<repo>\<name>`)."
+Report: "Keeping branch `<name>`. Worktree preserved (in-repo worktrees live at `.worktrees/<branch>`)."
 
 **Do NOT run Step 7.**
 
@@ -115,7 +115,7 @@ Report: "Keeping branch `<name>`. Worktree preserved (Orca worktrees live under 
 This will permanently delete:
 - Branch <name>
 - All commits: <commit-list>
-- Its worktree (Orca worktrees live under `~\orca\workspaces\<repo>\<name>`)
+- Its worktree (at `.worktrees/<branch>`)
 
 Type 'discard' to confirm.
 ```
@@ -150,59 +150,41 @@ else
 fi
 ```
 
-**Step 7a: Remove the worktree via Orca**
+**Step 7a: cd to the repo root**
 
-Orca-managed worktrees (under `~\orca\workspaces\<repo>\<name>`) are removed via the Orca CLI, run from the repo root:
-
-```bash
-orca worktree rm --worktree path:<absoluteWorktreePath> --force --json
-```
-
-(See the `orca-cli` skill for details.) After Orca removes the worktree, skip to Step 7d.
-
-**Legacy fallback (non-Orca worktrees only):** if the worktree is not Orca-managed (a legacy worktree under `.worktrees/` or `.claude/worktrees/`), continue to Step 7b. If the session was started with the legacy `EnterWorktree` tool and is still inside the worktree, use `ExitWorktree` first:
-
-```
-ExitWorktree(action="remove", discard_changes=true)
-```
-
-After `ExitWorktree` returns, skip to Step 7d — the worktree is already removed.
-
-**Step 7b: cd to main repo root**
-
-Always `cd` first — if the session CWD is inside a deleted worktree, git panics with "Unable to read current working directory":
+Always `cd` first — if the session CWD is inside a deleted worktree, git panics with "Unable to read current working directory", and removal commands must never be run from inside the worktree being removed:
 
 ```bash
 cd C:\Code\outpost-nova
 ```
 
-**Step 7c: Remove the worktree (legacy non-Orca worktrees only)**
+**Step 7b: Remove the worktree**
 
 ```bash
-git worktree remove <legacy-worktree-path>
+git worktree remove .worktrees/<branch>
 ```
 
 If that fails (dirty working tree):
 ```bash
-git worktree remove --force <legacy-worktree-path>
+git worktree remove --force .worktrees/<branch>
 # Warn: "Worktree had uncommitted changes — removed with --force."
 ```
 
 If `--force` also fails (directory already deleted from disk, stale git ref):
 ```bash
-Remove-Item -Recurse -Force <legacy-worktree-path>
+Remove-Item -Recurse -Force .worktrees/<branch>
 git worktree prune
 # Note: "Worktree directory was already gone — pruned stale ref."
 ```
-Skip Step 7d in this case (prune already ran).
+Skip Step 7c in this case (prune already ran).
 
-**Step 7d: Prune stale refs**
+**Step 7c: Prune stale refs**
 
 ```bash
 git worktree prune
 ```
 
-**Step 7e: Delete local branch**
+**Step 7d: Delete local branch**
 
 ```bash
 git branch -d <feature-branch>
@@ -218,7 +200,7 @@ Report: "Worktree and branch cleaned up. Back on master."
 
 #### Immediately after discard (Option 3)
 
-Run Step 7a → 7b → 7c → 7d in sequence. Skip 7e (branch already deleted with `-D` in Step 6).
+Run Step 7a → 7b → 7c in sequence. Skip 7d (branch already deleted with `-D` in Step 6).
 
 #### Option 2: Keep As-Is
 
@@ -226,9 +208,9 @@ Run Step 7a → 7b → 7c → 7d in sequence. Skip 7e (branch already deleted wi
 
 ## Worktree Path Convention
 
-Every worktree is an Orca worktree, living under `~\orca\workspaces\<repo>\<name>` — created and removed via the Orca CLI (`orca-cli` skill).
+Every worktree lives in-repo at `.worktrees/<branch>`, using the branch name as the directory path (e.g. `feat/issue-19-worktree` → `.worktrees/feat/issue-19-worktree`). The directory is gitignored.
 
-Legacy non-Orca worktrees (under `.worktrees/` or `.claude/worktrees/`) used sanitized branch names as directory names: replace all `/` with `-` (e.g. `feat/issue-19-worktree` → `feat-issue-19-worktree`).
+To detect whether you are inside a linked worktree, compare `git rev-parse --git-dir` with `git rev-parse --git-common-dir`: differing outputs mean you are inside one.
 
 ## Quick Reference
 
@@ -250,13 +232,10 @@ Legacy non-Orca worktrees (under `.worktrees/` or `.claude/worktrees/`) used san
 - **Fix:** After PR creation, tell user the worktree path and wait for merge confirmation
 
 **`git worktree remove` fails with "Unable to read current working directory"**
-- **Fix:** Always `cd C:\Code\outpost-nova` before any worktree remove command (Step 7b)
+- **Fix:** Always `cd C:\Code\outpost-nova` before any worktree remove command (Step 7a)
 
-**Using raw `git worktree remove` on an Orca worktree**
-- **Fix:** Orca worktrees (under `~\orca\workspaces\`) are removed via `orca worktree rm` (Step 7a); raw `git worktree` commands are for legacy `.worktrees/` / `.claude/worktrees/` only
-
-**`git worktree remove --force` fails with "is not a working tree" (legacy worktrees only)**
-- **Fix:** Fall back to `rm -rf <legacy-worktree-path> && git worktree prune` to clean up the stale ref
+**`git worktree remove --force` fails with "is not a working tree"**
+- **Fix:** Fall back to `Remove-Item -Recurse -Force .worktrees/<branch>` then `git worktree prune` to clean up the stale ref
 
 **Merging directly to main**
 - **Fix:** Always use a PR — never `git merge` to main locally
@@ -280,7 +259,7 @@ Legacy non-Orca worktrees (under `.worktrees/` or `.claude/worktrees/`) used san
 - Integrate via PR only
 - Run GUT tests headlessly before presenting options
 - Run smoketest — launch `godot &`, wait for explicit user confirmation
-- Remove Orca worktrees via the Orca CLI (raw `git worktree` only for legacy worktrees)
+- Remove worktrees from the repo root with `git worktree remove` then `git worktree prune`
 - Infer issue number from branch name before asking
 - Present exactly 3 options
 - Get typed `discard` for Option 3

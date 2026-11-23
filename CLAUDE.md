@@ -110,7 +110,7 @@ tests/                   # GUT tests (extend GutTest, use before_each to call Ga
 
 Each feature has its own plan under `docs/plans/` or `docs/superpowers/plans/` — read the one for the feature you are implementing before touching code. Completed plans are deleted, so their absence means the work landed; `git log` is the record.
 
-Worktrees: every worktree is an Orca worktree — create and remove via the `orca` CLI (`orca-cli` skill). Never `git worktree add`, never `EnterWorktree`; Orca worktrees live under `~\orca\workspaces\<repo>\<name>`.
+Worktrees: worktrees live in-repo at `.worktrees/<branch>` (gitignored). Create with `git worktree add .worktrees/<branch> -b <branch>` and remove with `git worktree remove <path>` then `git worktree prune` — both run from the repo root, never from inside the worktree. Detect a linked worktree by comparing `git rev-parse --git-dir` with `git rev-parse --git-common-dir`: differing outputs mean you are inside one.
 
 ## Key Design Constraints
 
